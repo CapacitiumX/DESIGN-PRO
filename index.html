@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CapacitiumX Design</title>
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#7c3aed">
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3532/3532851.png">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3532/3532851.png">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+
+    <script>
+        const manifest = {
+            "name": "CapacitiumX Design Studio",
+            "short_name": "Design",
+            "start_url": "./",
+            "display": "standalone",
+            "background_color": "#f3f4f6",
+            "theme_color": "#7c3aed",
+            "icons": [{
+                "src": "https://cdn-icons-png.flaticon.com/512/3532/3532851.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any maskable"
+            }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+        document.head.insertAdjacentHTML('beforeend', `<link rel="manifest" href="${URL.createObjectURL(blob)}">`);
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                const sw = `self.addEventListener('fetch', e => e.respondWith(fetch(e.request)));`;
+                const b = new Blob([sw], {type: 'application/javascript'});
+                navigator.serviceWorker.register(URL.createObjectURL(b));
+            });
+        }
+    </script>
+
+    <style>
+        :root { --primary: #7c3aed; --bg: #e5e7eb; --panel: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Toolbar Superior */
+        .header { background: var(--primary); color: white; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .logo { font-weight: 900; letter-spacing: 1px; }
+
+        /* Área de Trabajo */
+        .main-container { display: flex; flex: 1; overflow: hidden; }
+        
+        /* Herramientas Lateral */
+        .sidebar { width: 80px; background: var(--panel); display: flex; flex-direction: column; align-items: center; padding: 15px 0; gap: 20px; border-right: 1px solid #d1d5db; }
+        .tool-btn { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 10px; color: #4b5563; }
+        .tool-btn img { width: 30px; }
+
+        /* Canvas */
+        .canvas-area { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; overflow: auto; }
+        .canvas-container { box-shadow: 0 20px 50px rgba(0,0,0,0.2); background: white; }
+
+        /* Controles de Capas */
+        .floating-controls { position: fixed; bottom: 20px; right: 20px; display: flex; gap: 10px; }
+        .btn-action { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 50px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        
+        @media (max-width: 600px) {
+            .sidebar { width: 60px; }
+            .tool-btn img { width: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo">DESIGN STUDIO</div>
+        <button class="btn-action" style="background: #10b981;" onclick="downloadImage()">Descargar ✅</button>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <button class="tool-btn" onclick="addText()">
+                <img src="https://cdn-icons-png.flaticon.com/512/2911/2911230.png"> Texto
+            </button>
+            <button class="tool-btn" onclick="addRect()">
+                <img src="https://cdn-icons-png.flaticon.com/512/5822/5822000.png"> Cuadrado
+            </button>
+            <button class="tool-btn" onclick="addCircle()">
+                <img src="https://cdn-icons-png.flaticon.com/512/483/483632.png"> Círculo
+            </button>
+            <button class="tool-btn" onclick="triggerUpload()">
+                <img src="https://cdn-icons-png.flaticon.com/512/1040/1040241.png"> Imagen
+            </button>
+            <input type="file" id="imgLoader" hidden onchange="uploadImage(event)">
+            <button class="tool-btn" onclick="deleteObject()" style="color: #ef4444;">
+                <img src="https://cdn-icons-png.flaticon.com/512/1214/1214428.png"> Borrar
+            </button>
+        </div>
+
+        <div class="canvas-area">
+            <canvas id="canvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar Canvas (Tamaño tipo Post de Instagram 1080x1080 escalado)
+        const canvas = new fabric.Canvas('canvas', {
+            width: 400,
+            height: 400,
+            backgroundColor: '#ffffff'
+        });
+
+        // 1. Añadir Texto
+        function addText() {
+            const text = new fabric.IText('Toca para editar', {
+                left: 100,
+                top: 100,
+                fontFamily: 'Segoe UI',
+                fill: '#000000',
+                fontSize: 25
+            });
+            canvas.add(text);
+            canvas.setActiveObject(text);
+        }
+
+        // 2. Añadir Formas
+        function addRect() {
+            const rect = new fabric.Rect({
+                left: 150, top: 150,
+                fill: '#7c3aed', width: 100, height: 100,
+                rx: 10, ry: 10 // Bordes redondeados
+            });
+            canvas.add(rect);
+        }
+
+        function addCircle() {
+            const circle = new fabric.Circle({
+                left: 150, top: 150,
+                fill: '#3b82f6', radius: 50
+            });
+            canvas.add(circle);
+        }
+
+        // 3. Subir Imágenes Propias
+        function triggerUpload() { document.getElementById('imgLoader').click(); }
+        
+        function uploadImage(e) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                fabric.Image.fromURL(event.target.result, function(img) {
+                    img.scaleToWidth(200);
+                    canvas.add(img);
+                });
+            }
+            reader.readAsDataURL(e.target.files[0]);
+        }
+
+        // 4. Borrar Selección
+        function deleteObject() {
+            const activeObjects = canvas.getActiveObjects();
+            canvas.discardActiveObject();
+            if (activeObjects.length) {
+                canvas.remove(...activeObjects);
+            }
+        }
+
+        // 5. Descargar Diseño Final
+        function downloadImage() {
+            const dataURL = canvas.toDataURL({
+                format: 'png',
+                quality: 1
+            });
+            const link = document.createElement('a');
+            link.download = 'mi-diseño-capacitiumx.png';
+            link.href = dataURL;
+            link.click();
+        }
+
+        // Soporte táctil para móvil
+        canvas.allowTouchScrolling = true;
+    </script>
+</body>
+</html>
